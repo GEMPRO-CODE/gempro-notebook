@@ -3,6 +3,7 @@
 #include <string>
 #include <iostream>
 #include <set>
+#include <tuple>
 #include <algorithm>
 
 using namespace std;
@@ -37,41 +38,34 @@ vi zFunc(string s) {
 }
 
 // begin template //
-using tiii = tuple<int, int, int>;
-
+using tiii = tuple<int,int,int>;
 vector<tiii> getRuns(string &S) {
 	int N = sz(S);
-	vector<vector<pii>> B(N + 1);
-	auto go = [&](string &l, string &r, int M, int o) {
-		int n = sz(l), m = sz(r);
-		string s = l, t = r + l + r;
-		reverse(all(s));
-		auto z = zFunc(s), w = zFunc(t);
-		rep(p,1,n+1) {
-			int a = p == n ? n : min(p + z[p], n), b = min(w[n + m - p], m);
-			if (a + b >= 2 * p) B[p].eb(M - (o ? b : a), M + (o ? a : b));
+	vector<vector<pii>> B(N/2+1);
+	auto dfs = [&](auto &&self,int L,int R) -> void {
+		if (R-L < 2) return;
+		int M = (L+R)/2;
+		self(self,L,M); self(self,M,R);
+		string l = S.substr(L,M-L), r = S.substr(M,R-M);
+		for (int o : {0,1}) {
+			int n = sz(l), m = sz(r);
+			auto w = zFunc(r+l+r);
+			reverse(all(l)); auto z = zFunc(l);
+			rep(p,1,n+1) {
+				int a = p == n ? n : min(p+z[p],n), b = min(w[n+m-p],m);
+				if (a+b >= 2*p) B[p].eb(M-(o?b:a),-M-(o?a:b));
+			}
+			if (!o) { reverse(all(r)); l.swap(r); }
 		}
 	};
-	auto dfs = [&](auto &&self, int L, int R) -> void {
-		if (R - L < 2) return;
-		int M = (L + R) >> 1;
-		self(self, L, M), self(self, M, R);
-		string l(begin(S) + L, begin(S) + M), r(begin(S) + M, begin(S) + R);
-		go(l, r, M, 0);
-		reverse(all(l)), reverse(all(r));
-		go(r, l, M, 1);
-	};
-	dfs(dfs, 0, N);
+	dfs(dfs,0,N);
 	vector<tiii> res;
 	set<pii> done;
-	rep(p,0,N+1) {
-		auto &v = B[p];
-		sort(all(v), [](pii a, pii b) { return a.fi == b.fi ? a.se > b.se : a.fi < b.fi; });
+	rep(p,1,sz(B)) {
+		auto &v = B[p]; sort(all(v));
 		int R = -1;
-		for (auto [l, r] : v) if (R < r) {
-			R = r;
-			if (done.emplace(l, r).se) res.eb(p, l, r);
-		}
+		for (auto [l,r] : v) if (R < -r)
+			if (done.emplace(l,R=-r).se) res.eb(p,l,R);
 	}
 	return res;
 }

@@ -26,3 +26,54 @@ preparar apenas os snippets com `python3 scripts/prepare.py --all --jobs 4`.
 
 Execute `python3 -m unittest discover -s tests` para testar a preparação em lote
 e a reutilização do cache.
+
+## CLI de templates
+
+Requer Python 3.10+ e `fzf` para a busca interativa. Para copiar, instale
+`wl-clipboard` no Wayland ou `xclip`/`xsel` no X11. No macOS, usa `pbcopy`;
+no WSL, `clip.exe`. Não precisa de LaTeX nem de compilador C++.
+
+Instale a partir deste checkout:
+
+```bash
+pipx install .
+gempro-notebook sync --source .
+gempro-notebook
+```
+
+`gempro-notebook` abre uma busca fuzzy por caminho e título, com prévia do código.
+**Enter** copia o template selecionado; **Esc** cancela. Também é possível
+iniciar com uma busca ou acessar diretamente um template:
+
+```bash
+gempro-notebook pick "xor basis"
+gempro-notebook list "segtree"
+gempro-notebook copy strings/hashing.cpp
+gempro-notebook show hashing
+gempro-notebook pick --stdout >> sol.cpp
+```
+
+Os templates ficam em `~/.gempro/templates/`, separados por categoria.
+A busca e a cópia funcionam offline. Para atualizar a partir da branch `main`
+no GitHub, execute `gempro-notebook sync`; use `gempro-notebook sync --ref TAG_OU_COMMIT` para
+fixar outra revisão, ou `gempro-notebook sync --source /caminho/do/repo` para sincronizar
+alterações locais. O comando inclui as duas edições, extrai o código entre
+os marcadores dos snippets e preserva arquivos literais como `.bashrc` e
+as extensões GNU. Assim como no notebook, includes, aliases e dependências
+externos aos marcadores precisam estar presentes na solução.
+
+O sync remove entradas antigas que ele gerencia e preserva arquivos extras.
+Se um template foi editado no cache, a atualização é interrompida antes de
+alterar arquivos; `--force` permite sobrescrever essas edições. O catálogo
+fica em `index.json` dentro do diretório de templates.
+
+Para usar `.gempro/templates` no projeto em vez do diretório pessoal, passe
+`--templates-dir` **antes do subcomando**, em cada chamada:
+
+```bash
+gempro-notebook --templates-dir .gempro/templates sync --source .
+gempro-notebook --templates-dir .gempro/templates pick
+```
+
+Sem instalar, substitua `gempro-notebook` por `python3 gempro_cli.py`. Testes da CLI:
+`python3 -m unittest discover -s tests -p test_cli.py -v`.

@@ -25,20 +25,16 @@ mt19937 rng(random_device{}());
 vi matching(vector<vi> &g) {
 	int n = sz(g), T = 0;
 	vi m(n, -1), p(n), b(n), q(n), u(n), w(n), l(n);
-	auto F = [&](int x, int y) {
-		for (++T;; x = p[m[x]]) {
+	auto F = [&](int x,int y) {
+		for (++T;; swap(x,y)) if (~x) {
 			x = b[x];
-			l[x] = T;
-			if (m[x] < 0) break;
-		}
-		for (;; y = p[m[y]]) {
-			y = b[y];
-			if (l[y] == T) return y;
+			if (l[x] == T) return x;
+			l[x] = T; x = ~m[x] ? p[m[x]] : -1;
 		}
 	};
 	auto G = [&](int x, int c, int y) {
 		for (; b[x] != c; x = p[m[x]])
-			w[b[x]] = w[b[m[x]]] = 1, p[x] = y, y = m[x];
+			w[b[x]] = w[b[m[x]]] = T, p[x] = y, y = m[x];
 	};
 	rep(s, 0, n) if (m[s] < 0) {
 		fill(all(u), 0), fill(all(p), -1), iota(all(b), 0);
@@ -47,28 +43,21 @@ vi matching(vector<vi> &g) {
 		while (a < z && x < 0) {
 			int v = q[a++];
 			for (int y : g[v]) {
-				if (b[v] == b[y] || m[v] == y)
-					continue;
+				if (b[v] == b[y] || m[v] == y) continue;
 				if (y == s || (~m[y] && ~p[m[y]])) {
 					int c = F(v, y);
-					fill(all(w), 0);
-					G(v, c, y);
-					G(y, c, v);
-					rep(i, 0, n) if (w[b[i]]) 
+					G(v,c,y); G(y,c,v);
+					rep(i,0,n) if (w[b[i]] == T)
 						b[i] = c, !u[i] && (u[i] = 1, q[z++] = i);
 				} else if (!~p[y]) {
 					p[y] = v;
-					if (!~m[y]) {
-						x = y;
-						break;
-					}
+					if (!~m[y]) { x = y; break; }
 					y = m[y], u[y] = 1, q[z++] = y;
 				}
 			}
 		}
 		while (~x) {
-			int y = p[x], v = m[y];
-			m[x] = y, m[y] = x, x = v;
+			int y = p[x]; swap(x,m[y]); m[m[y]] = y;
 		}
 	}
 	return m;

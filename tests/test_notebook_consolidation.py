@@ -15,7 +15,7 @@ class ConsolidationTests(unittest.TestCase):
         snippet = (ROOT / 'content' / path).read_text()
         if maximum:
             snippet = snippet.replace('LLONG_MAX','LLONG_MIN')
-            for expression in ['line(tm) < t[i](tm)', 't[i](tl) < line(tl)', 't[i](x) < line(x)']:
+            for expression in ['f(m) < t[i](m)', 't[i](l) < f(l)', 't[i](x) < f(x)']:
                 snippet = snippet.replace(expression, expression.replace(' < ', ' > '))
         source = '#include <cassert>\n#include <algorithm>\n#include <climits>\n'
         source += '#define main notebook_main\n' + snippet + '\n#undef main\n' + body
@@ -44,6 +44,7 @@ int main() {
     }
 }
 '''
+        self.run_cpp('dsa/li-chao.cpp',body.replace('else tree.insert(line,l,r);','else {tree.insert(line);l=0;r=n;}'))
         self.run_cpp('dsa/li-chao-extended.cpp',body)
         self.run_cpp('dsa/li-chao-extended.cpp',body.replace('LLONG_MAX','LLONG_MIN').replace('=min(', '=max('),maximum=True)
 

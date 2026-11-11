@@ -315,7 +315,17 @@ void check(vector<Point3>p,bool full){auto f=hull3D(p);assert(f.empty()!=full);i
             for(auto q:p){auto v=volume6(p[a],p[b],p[c],q);pos|=v>0;neg|=v<0;}
             if(!(pos&&neg))want.insert({a,b,c});}assert(got==want);}
 }
-int main(){mt19937 gen(137);check({},false);check({{0,0,0},{1,0,0},{0,1,0}},false);
+int main(){mt19937 gen(137);
+    for(int it=0;it<10000;++it){
+        Point3 a[4];for(auto &v:a)v={ll(gen()%2000000001)-1000000000,
+            ll(gen()%2000000001)-1000000000,ll(gen()%2000000001)-1000000000};
+        auto b=a[1]-a[0],c=a[2]-a[0],d=a[3]-a[0];
+        __int128 want=(__int128)b.x*((__int128)c.y*d.z-(__int128)c.z*d.y)
+            -(__int128)b.y*((__int128)c.x*d.z-(__int128)c.z*d.x)
+            +(__int128)b.z*((__int128)c.x*d.y-(__int128)c.y*d.x);
+        assert(volume6(a[0],a[1],a[2],a[3])==want);
+    }
+    check({},false);check({{0,0,0},{1,0,0},{0,1,0}},false);
     check({{0,0,0},{0,0,0},{1,0,0},{0,1,0},{1,1,0}},false);
     check({{0,0,0},{0,0,0},{0,0,0},{1,0,0},{0,1,0},{0,0,1}},true);
     vector<Point3>cube;for(int x=0;x<2;++x)for(int y=0;y<2;++y)for(int z=0;z<2;++z)cube.push_back({x,y,z});

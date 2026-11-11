@@ -21,33 +21,28 @@ using vi = vector<int>;
 mt19937 rng(random_device{}());
 
 // begin template //
-struct Line {
-	ll a, b;
-	ll operator()(int x) { return a * x + b; }
-};
+struct Line { ll a,b; ll operator()(int x) { return a*x+b; } };
 struct LiChao {
 	vector<Line> t;
 	int n;
-	LiChao(int N): t(4 * N, {0, LLONG_MAX}), n(N) {} // Replace with LLONG_MIN in case of finding max
-	void insert(Line line) { insert(line, 0, n, 1); }
-	void insert(Line line, int tl, int tr, int i) {
-		int tm = tl + (tr - tl) / 2;
-		if (line(tm) < t[i](tm)) swap(line, t[i]); // Replace with > in case of finding max
-		if (tl + 1 == tr) return;
-		if (t[i](tl) < line(tl)) insert(line, tm, tr, i << 1 | 1); // Replace with > in case of finding max
-		else insert(line, tl, tm, i << 1);
+	LiChao(int n): t(4*n,{0,LLONG_MAX}), n(n) {}
+	void insert(Line f) { insert(f,0,n,1); }
+	void insert(Line f, int l, int r, int i) {
+		int m = l+(r-l)/2;
+		if (f(m) < t[i](m)) swap(f,t[i]);
+		if (r-l == 1) return;
+		if (t[i](l) < f(l)) insert(f,m,r,i*2+1);
+		else insert(f,l,m,i*2);
 	}
 	Line query(int x) {
-		Line ans = {0, LLONG_MAX}; // Replace with LLONG_MIN in case of finding max
-		query(x, ans, 0, n, 1);
-		return ans;
-	}
-	void query(int x, Line &line, int tl, int tr, int i) {
-		if (t[i](x) < line(x)) line = t[i]; // Replace with > in case of finding max
-		int tm = tl + (tr - tl) / 2;
-		if (tl + 1 == tr) return;
-		if (x < tm) query(x, line, tl, tm, i << 1);
-		else query(x, line, tm, tr, i << 1 | 1);
+		Line f = t[1];
+		for (int l=0,r=n,i=1; r-l > 1;) {
+			int m = l+(r-l)/2;
+			if (x < m) r = m, i *= 2;
+			else l = m, i = i*2+1;
+			if (t[i](x) < f(x)) f = t[i];
+		}
+		return f;
 	}
 };
 // end template //

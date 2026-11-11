@@ -10,21 +10,29 @@ COMPILER = shutil.which('g++') or shutil.which('clang++')
 
 @unittest.skipUnless(COMPILER, 'C++ compiler required')
 class SegtreeBeatsTests(unittest.TestCase):
-    def run_cpp(self, body):
-        source = ('#include <bits/stdc++.h>\n#include <cassert>\n'
-                  '#include "segtree-beats.cpp"\n' + body)
-        with tempfile.TemporaryDirectory() as directory:
-            p = Path(directory)
-            (p / 'test.cpp').write_text(source)
-            result = subprocess.run(
-                [COMPILER, '-std=c++20', '-O2', '-fsanitize=undefined',
-                 '-fno-sanitize-recover=all', '-I', str(ROOT / 'content/dsa'),
-                 str(p / 'test.cpp'), '-o', str(p / 'test')],
-                capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            result = subprocess.run([str(p / 'test')], capture_output=True,
-                                    text=True, timeout=90)
-            self.assertEqual(result.returncode, 0, result.stderr)
+    def run_cpp(self, body, dynamic_only=False):
+        for dynamic in ([True] if dynamic_only else [True, False]):
+            with self.subTest(dynamic=dynamic):
+                source = '#include <bits/stdc++.h>\n#include <cassert>\n'
+                source += f'constexpr bool dynamic_tree = {str(dynamic).lower()};\n'
+                if dynamic:
+                    source += '#include "dynamic-segtree-beats.cpp"\n' + body
+                else:
+                    example = (ROOT / 'content/dsa/dynamic-segtree-beats.cpp').read_text().split('// end template //')[1]
+                    source += '#include "segtree-beats.cpp"\n'
+                    source += (example + body).replace('DynamicSegtreeBeats<', 'SegtreeBeats<')
+                with tempfile.TemporaryDirectory() as directory:
+                    p = Path(directory)
+                    (p / 'test.cpp').write_text(source)
+                    result = subprocess.run(
+                        [COMPILER, '-std=c++20', '-O2', '-fsanitize=undefined',
+                         '-fno-sanitize-recover=all', '-I', str(ROOT / 'content/dsa'),
+                         str(p / 'test.cpp'), '-o', str(p / 'test')],
+                        capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    result = subprocess.run([str(p / 'test')], capture_output=True,
+                                            text=True, timeout=90)
+                    self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_chmin_sum(self):
         self.run_cpp(r'''
@@ -41,7 +49,7 @@ int main() {
     for(int trial=0;trial<250;++trial) {
         int n=1+gen()%70;
         Tree t(n);vector<ll>a(n);
-        assert(t.t.size()==1);
+        if (dynamic_tree) assert(t.t.size()==1);
         for(int step=0;step<400;++step) {
             int l=gen()%(n+1),r=gen()%(n+1);if(l>r)swap(l,r);
             ll x=int(gen()%101)-50;
@@ -113,7 +121,7 @@ int main() {
     assert(t.query(0,n).sum==expected);
     assert(t.t.size()<=budget);
 }
-''')
+''', dynamic_only=True)
 
     def test_affine_composition(self):
         self.run_cpp(r'''
@@ -127,7 +135,7 @@ S op(S a,S b){return {(a.sum+b.sum)%M,a.len+b.len};}
 bool mapping(U u,S &s){s.sum=(u.a*s.sum+u.b*s.len)%M;return true;}
 U compose(U f,U g){return {f.a*g.a%M,(f.a*g.b+f.b)%M};}
 U id(){return {1,0};}
-using Tree=SegtreeBeats<S,op,e,U,mapping,compose,id,init>;
+using Tree=DynamicSegtreeBeats<S,op,e,U,mapping,compose,id,init>;
 }
 int main(){using namespace affine;mt19937 gen(904);
     for(int trial=0;trial<100;++trial){
@@ -160,11 +168,11 @@ bool mapping(char u,string &s){
 }
 char compose(char f,char g){return f?f:g;}
 char id(){return 0;}
-using Tree=SegtreeBeats<string,op,e,char,mapping,compose,id,init>;
+using Tree=DynamicSegtreeBeats<string,op,e,char,mapping,compose,id,init>;
 }
 int main(){using namespace strings;mt19937 gen(905);
     original="abcdef";Tree forced(6);forced.apply(0,6,'z');
-    assert(forced.t.size()==1);
+    if (dynamic_tree) assert(forced.t.size()==1);
     assert(forced.query(0,1)=="z"); // Push to a length-3 child fails.
     assert(forced.t.size()>3&&forced.query(0,6)=="zzzzzz");
     for(int trial=0;trial<100;++trial){

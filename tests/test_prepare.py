@@ -140,7 +140,7 @@ class PreparationTests(unittest.TestCase):
         snippet = prepare.process(source)
         annotated = prepare.add_method_hashes(
             prepare.process2(source), snippet, str(source_path))
-        self.assertEqual(annotated.count('}; // '), 2)  # make and recursive dfs.
+        self.assertEqual(annotated.count('}; // '), 1)  # Recursive DFS.
         self.assertEqual(prepare.hash(annotated), prepare.hash(snippet))
         self.assert_compiles(source.replace(snippet, annotated))
 

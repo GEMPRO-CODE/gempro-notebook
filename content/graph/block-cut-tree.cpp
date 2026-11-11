@@ -25,36 +25,30 @@ mt19937 rng(random_device{}());
 vector<vi> bct(vector<vi> &g) {
 	int n = sz(g), ti = 0;
 	vector<vi> t(n);
-	vi num(n), low(n), seen(n);
-	vector<pii> st;
-	auto add = [&](int a, int b) {
-		int id = sz(t), it = id + 1;
-		t.pb({});
-		while (1) {
-			auto [x, y] = st.back(); st.pop_back();
-			if (seen[x] != it) seen[x] = it, t[x].pb(id), t[id].pb(x);
-			if (seen[y] != it) seen[y] = it, t[y].pb(id), t[id].pb(y);
-			if (x == a && y == b) break;
-		}
-	};
-	auto dfs = [&](auto self, int v, int p) -> void {
-		num[v] = low[v] = ++ti;
-		int ch = 0;
-		for (int to : g[v]) if (to != p) {
-			if (!num[to]) {
-				st.eb(v, to);
-				ch++;
-				self(self, to, v);
-				low[v] = min(low[v], low[to]);
-				if (low[to] >= num[v]) add(v, to);
-			} else if (num[to] < num[v]) {
-				st.eb(v, to);
-				low[v] = min(low[v], num[to]);
+	vi num(n), st;
+	auto dfs = [&](auto &&self,int v,int p) -> int {
+		int low = num[v] = ++ti;
+		st.pb(v);
+		for (int u : g[v]) {
+			if (u == p) { p = -1; continue; }
+			if (num[u]) low = min(low,num[u]);
+			else {
+				int x = self(self,u,v); low = min(low,x);
+				if (x < num[v]) continue;
+				int b = sz(t), w;
+				t.pb({v}); t[v].pb(b);
+				do {
+					w = st.back(); st.pop_back();
+					t[b].pb(w); t[w].pb(b);
+				} while (w != u);
 			}
 		}
-		if (p == -1 && !ch) t.pb({v}), t[v].pb(sz(t) - 1);
+		return low;
 	};
-	rep(i, 0, n) if (!num[i]) dfs(dfs, i, -1);
+	rep(i,0,n) if (!num[i]) {
+		dfs(dfs,i,-1); st.pop_back();
+		if (t[i].empty()) t.pb({i}), t[i].pb(sz(t)-1);
+	}
 	return t;
 }
 // end template //

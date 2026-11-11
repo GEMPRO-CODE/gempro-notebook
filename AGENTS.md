@@ -4,12 +4,17 @@
 
 This repository produces printed competitive-programming notebooks in Portuguese. Algorithm snippets live under `content/{dsa,geometry,graph,math,strings,tree}/`; each topic's `main.tex` supplies descriptions and includes snippets. `content/problems/` holds extended-only subproblems, `content/contest/` contest scaffolding, and `content/extra/` reference material.
 
+`gempro_cli.py` implements the installable `gempro-notebook` template sync/search/clipboard CLI; `pyproject.toml` defines its console entry point. It caches registered entries under `~/.gempro/templates/` and extracts the same template markers as the notebook.
+
 `content/core.tex` and `content/extended.tex` select variants, sharing `book.tex` and `preamble.tex`. `scripts/prepare.py` generates hashed listings. Root PDFs are deliverables; ignored `out/` holds build artifacts and caches. Keep compact within 25 pages.
 
 ## Build, Test, and Development Commands
 
 Run commands from the repository root. Install a LaTeX distribution with the packages used by `content/preamble.tex`, minted's highlighting dependencies, Python 3, `cpp`, and Clang with libc++ headers.
 
+- `python3 gempro_cli.py --templates-dir /tmp/gempro-templates sync --source .`: sync local snippets without network or writing to the user cache.
+- `python3 -m unittest discover -s tests -p test_cli.py -v`: test sync, template extraction, picker, and clipboard behavior.
+- `pipx install .`: install the `gempro-notebook` command; interactive selection requires `fzf`.
 - `bash build.sh` (or `bash build.sh all`): build both variants and refresh `gempro.pdf` and `gempro-extended.pdf`.
 - `bash build.sh core`: build only the compact notebook.
 - `bash build.sh extended`: build only the expanded notebook.

@@ -68,8 +68,6 @@
 {Monoide \texttt{op,e}. \texttt{Segtree(n)}: índices 0-based; \texttt{set(i,x)}, \texttt{query(l,r)} em $[l,r)$. $O(\log n)$ por operação.}
 {dsa/simple-segtree.cpp}
 
-\fi
-
 \templateentry
 {Segtree}
 {\texttt{set(i,x)}, \texttt{query(l,r)} em $[l,r)$; monoide \texttt{op,e}, inclusive não comutativo. Índices 0-based. $O(\log n)$ por operação.}
@@ -82,19 +80,27 @@
 {\texttt{set(i,x)}, \texttt{apply(l,r,u)}, \texttt{sum(l,r)} em $[l,r)$, $n>0$. \texttt{compose(novo,antigo)} aplica antigo antes de novo. \texttt{mapping} deve respeitar \texttt{op}; $O(\log n)$ por operação.}
 {dsa/lazy-segtree.cpp}
 
-\ifextended
-
 \templateentry
 {Max add segtree}
 {}
 {\texttt{MaxAddSegtree(n)}: \texttt{update(l,r,v)} soma $v$ em $[l,r)$; \texttt{query(l,r)} retorna o máximo. $O(\log n)$ por operação.}
 {dsa/max-add-segtree.cpp}
 
+\fi
+
+\templateentry
+{Segtree beats}
+{\texttt{set(p,x)}, \texttt{apply(l,r,u)}, \texttt{query(l,r)} em $[l,r)$, $n>0$. Monoide \texttt{op,e}; \texttt{init(i,i+1)} inicializa folhas. \texttt{mapping(u,s)} retorna falso \textbf{sem alterar} \texttt{s} para descer; deve aceitar folhas e identidade. \texttt{compose(novo,antigo)} aplica antigo antes de novo. Construção/memória $O(n)$; custo proporcional aos nós visitados, amortização depende de \texttt{mapping}.}
+{\texttt{SegtreeBeats(n)}: armazenamento em arrays; $n>0$. \texttt{set(p,x)}, \texttt{apply(l,r,u)}, \texttt{query(l,r)} em $[l,r)$. Monoide \texttt{op,e}; \texttt{init(i,i+1)} inicializa folhas. \texttt{mapping(u,s)} aplica em \texttt{s} e retorna verdadeiro, ou retorna falso \textbf{sem alterar} \texttt{s} para forçar descida; deve aceitar folhas e identidade. \texttt{compose(novo,antigo)} aplica antigo antes de novo, com neutro \texttt{id}. Construção e memória $O(n)$; com callbacks/cópias $O(1)$, custo proporcional aos nós visitados, limite amortizado depende de \texttt{mapping}.}
+{dsa/segtree-beats.cpp}
+
 \templateentry
 {Segtree beats dinâmica}
-{}
-{\texttt{SegtreeBeats}: domínio inteiro $[0,n)$, $n>0$. \texttt{set(p,x)}, \texttt{apply(l,r,u)}, \texttt{query(l,r)} em $[l,r)$. \texttt{op,e} formam um monoide; \texttt{init(l,r)} fornece o agregado inicial do intervalo, compatível com \texttt{op}. \texttt{mapping(u,s)} aplica em \texttt{s} e retorna verdadeiro, ou retorna falso \textbf{sem alterar} \texttt{s} para forçar descida; deve aceitar folhas e identidade. \texttt{compose(novo,antigo)} aplica antigo antes de novo, com neutro \texttt{id}. Consultas também podem alocar. Com callbacks/cópias $O(1)$: custo proporcional aos nós visitados, memória aos criados; limite amortizado depende de \texttt{mapping}.}
-{dsa/segtree-beats.cpp}
+{Mesmo contrato da versão estática; \texttt{init(l,r)} deve ser compatível com \texttt{op}. Domínio \texttt{ll}, $n>0$. Memória proporcional aos nós criados; consultas também podem alocar.}
+{\texttt{DynamicSegtreeBeats}: domínio inteiro $[0,n)$, $n>0$. \texttt{set(p,x)}, \texttt{apply(l,r,u)}, \texttt{query(l,r)} em $[l,r)$. \texttt{op,e} formam um monoide; \texttt{init(l,r)} fornece o agregado inicial do intervalo, compatível com \texttt{op}. \texttt{mapping(u,s)} aplica em \texttt{s} e retorna verdadeiro, ou retorna falso \textbf{sem alterar} \texttt{s} para forçar descida; deve aceitar folhas e identidade. \texttt{compose(novo,antigo)} aplica antigo antes de novo, com neutro \texttt{id}. Consultas também podem alocar. Com callbacks/cópias $O(1)$: custo proporcional aos nós visitados, memória aos criados; limite amortizado depende de \texttt{mapping}.}
+{dsa/dynamic-segtree-beats.cpp}
+
+\ifextended
 
 \templateentry
 {Segtree com rollback: chmax e mínimo}

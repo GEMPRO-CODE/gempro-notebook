@@ -26,15 +26,11 @@
 {\texttt{eulerWalk(g,m,s)}: \texttt{\{vértices,ids\}}, ou ambos vazios se impossível a partir de \texttt{s}. IDs em $[0,m)$; em grafo não direcionado, use o mesmo ID nas duas direções. $O(n+m)$.}
 {graph/eulerian-walk.cpp}
 
-\ifextended
-
 \templateentry
 {Componentes do grafo complementar}
-{}
+{\texttt{complementCC(g)}: componentes como listas de vértices; entrada é o grafo simples não direcionado original. $O(n+m)$ tempo, $O(n)$ memória adicional.}
 {\texttt{complementCC(g)}: listas de vértices das componentes do complemento de um grafo simples não direcionado. $O(n+m)$ tempo, $O(n)$ memória adicional.}
 {graph/complement-components.cpp}
-
-\fi
 
 \templateentry
 {Árvore de pontes}
