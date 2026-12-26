@@ -22,8 +22,8 @@
 
 \templateentry
 {Subset sum}
-{\texttt{subSum(x)}: $x_i\ge0$, $S=\sum x_i$. Retorna \texttt{p[s]} = índice usado para atingir $s$, ou $-1$; soma 0 é possível apesar de \texttt{p[0]=-1}. Reconstrua com $s\gets s-x_{p[s]}$ até 0. $O(n(1+S/64)+S)$.}
-{\texttt{subSum(x)}: $x_i\ge0$, $S=\sum x_i$. Retorna \texttt{p[s]} = índice usado para atingir $s$, ou $-1$; soma 0 é possível apesar de \texttt{p[0]=-1}. Reconstrua com $s\gets s-x_{p[s]}$ até 0. $O(n(1+S/64)+S)$.}
+{$x_i\ge0$, $S=\sum x_i$. Para $s>0$, \texttt{f[s]} é o último índice usado ou $-1$ se impossível. Reconstrua com $s\gets s-x_{f[s]}$ até 0. $O(n+S)$.}
+{$x_i\ge0$, $S=\sum x_i$. Para $s>0$, \texttt{f[s]} é o último índice usado ou $-1$ se impossível. Reconstrua com $s\gets s-x_{f[s]}$ até 0. $O(n+S)$.}
 {dsa/fast-subset-sum.cpp}
 
 \ifextended
@@ -48,13 +48,13 @@
 {\texttt{build(v)}, \texttt{query(l,r)} em $[l,r)$ não vazio. \texttt{op} associativa e idempotente. Construção $O(n\log n)$; consulta $O(1)$.}
 {dsa/sparse-table.cpp}
 
-\ifextended
-
 \templateentry
 {Árvore de Fenwick}
-{BIT 0-based: \texttt{add(i,v)}; \texttt{sum(r)} soma $[0,r)$.}
-{\texttt{Fenwick(n)}: índices 0-based. \texttt{add(i,v)} soma $v$; \texttt{sum(r)} soma $[0,r)$. $O(\log n)$ por operação.}
+{0-based. \texttt{sum(r)} soma $[0,r)$. Com valores não negativos, \texttt{lowerBound(k)} retorna o primeiro $i$ com $\mathtt{sum}(i+1)\ge k$, ou $n$ se não houver.}
+{0-based. \texttt{sum(r)} soma $[0,r)$. Com valores não negativos, \texttt{lowerBound(k)} retorna o primeiro $i$ com $\mathtt{sum}(i+1)\ge k$, ou $n$ se não houver. $O(\log n)$ por operação.}
 {dsa/fenwick-tree.cpp}
+
+\ifextended
 
 \templateentry
 {Deque de monoide}

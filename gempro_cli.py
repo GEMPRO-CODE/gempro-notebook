@@ -81,14 +81,41 @@ def extract(source, name):
     return source[begin:end].strip("\r\n") + "\n"
 
 
-def catalog(files):
-    """Only publish entries actually referenced in the topic main.tex files."""
+def edition_text(text, extended):
+    """Select the notebook's nested ifextended/else branches without running TeX."""
+    text = re.sub(r"(?<!\\)%[^\n]*", "", text)
+    active = [True]
+    result = []
+    for i, part in enumerate(re.split(r"\\(ifextended|else|fi)\b", text)):
+        if i % 2 == 0:
+            if active[-1]:
+                result.append(part)
+        elif part == "ifextended":
+            active.append(active[-1] and extended)
+        elif len(active) == 1:
+            raise CliError(f"Unexpected notebook directive: {part}")
+        elif part == "else":
+            active[-1] = active[-2] and not active[-1]
+        elif part == "fi":
+            active.pop()
+    if len(active) != 1:
+        raise CliError("Unclosed notebook conditional")
+    return "".join(result)
+
+
+def edition_catalog(files, extended):
     entries = {}
     sizes = {"templateentry": 4, "mintedentry": 5, "addtemplate": 1}
-    for filename, text in sorted(files.items()):
-        if not re.fullmatch(r"content/[^/]+/main\.tex", filename):
-            continue
-        text = re.sub(r"(?<!\\)%[^\n]*", "", text)
+    if "content/book.tex" in files:
+        book = edition_text(files["content/book.tex"], extended)
+        topics = re.findall(r"\\input\{(content/[^/]+/main)(?:\.tex)?\}", book)
+        filenames = [topic + ".tex" for topic in topics]
+    else:
+        filenames = [name for name in files if re.fullmatch(r"content/[^/]+/main\.tex", name)]
+    for filename in filenames:
+        if filename not in files:
+            raise CliError(f"Missing notebook topic: {filename}")
+        text = edition_text(files[filename], extended)
         for match in re.finditer(r"\\(templateentry|mintedentry|addtemplate)\b", text):
             macro = match.group(1)
             args = arguments(text, match.end(), sizes[macro])
@@ -103,6 +130,14 @@ def catalog(files):
             title = title or PurePosixPath(name).stem.replace("-", " ")
             code = extract(files[source], source)
             entries[name] = {"id": name, "title": title, "sha256": digest(code), "code": code}
+    return entries
+
+
+def catalog(files):
+    entries = {}
+    for edition in ("compact", "extended"):
+        for name, entry in edition_catalog(files, edition == "extended").items():
+            entries.setdefault(name, entry).setdefault("editions", []).append(edition)
     if not entries:
         raise CliError("No notebook templates found in source")
     return [entries[key] for key in sorted(entries)]
@@ -160,8 +195,10 @@ def load_index(root, required=True):
         return {"templates": []}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data["version"] != 1 or not isinstance(data["templates"], list):
+        if data["version"] not in (1, 2) or not isinstance(data["templates"], list):
             raise ValueError("unsupported index format")
+        if required and data["version"] == 1:
+            raise CliError("Run 'gempro-notebook sync' once to index notebook editions.")
         seen = set()
         for entry in data["templates"]:
             name = entry["id"]
@@ -169,6 +206,9 @@ def load_index(root, required=True):
             if name in seen or len(PurePosixPath(name).parts) < 2:
                 raise ValueError("duplicate or invalid template id")
             seen.add(name)
+            if data["version"] == 2 and entry["editions"] not in (
+                    ["compact"], ["extended"], ["compact", "extended"]):
+                raise ValueError("invalid notebook editions")
             if not isinstance(entry["title"], str) or not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]):
                 raise ValueError("invalid template metadata")
         return data
@@ -215,26 +255,32 @@ def sync(root, source, ref, force=False):
     for entry in entries:
         atomic_write(target_path(root, entry["id"]), entry["code"])
     metadata = [{key: value for key, value in entry.items() if key != "code"} for entry in entries]
-    atomic_write(root / INDEX, json.dumps({"version": 1, "source": origin, "templates": metadata},
+    atomic_write(root / INDEX, json.dumps({"version": 2, "source": origin, "templates": metadata},
                                          ensure_ascii=False, indent=2) + "\n")
     for name in old.keys() - new.keys():
         target_path(root, name).unlink(missing_ok=True)
     print(f"Synced {len(entries)} templates to {root}")
 
 
-def lookup(root, name):
-    entries = load_index(root)["templates"]
+def templates(root, extended):
+    edition = "extended" if extended else "compact"
+    return [e for e in load_index(root)["templates"] if edition in e["editions"]]
+
+
+def lookup(root, name, extended=False):
+    entries = templates(root, extended)
     exact = [entry for entry in entries if entry["id"] == name]
     matches = exact or [entry for entry in entries if PurePosixPath(entry["id"]).stem == name]
     if not matches:
-        raise CliError(f"Unknown template: {name}. Use 'gempro-notebook list' or 'gempro-notebook pick'.")
+        hint = " Try -e for the extended edition." if not extended else ""
+        raise CliError(f"Unknown template: {name}.{hint}")
     if len(matches) != 1:
         raise CliError(f"Ambiguous template {name}: " + ", ".join(entry["id"] for entry in matches))
     return matches[0]
 
 
-def read_template(root, name):
-    entry = lookup(root, name)
+def read_template(root, name, extended=False):
+    entry = lookup(root, name, extended)
     path = target_path(root, entry["id"])
     if not path.is_file():
         raise CliError(f"Missing cached template {entry['id']}; run 'gempro-notebook sync'.")
@@ -273,8 +319,8 @@ def clipboard(text):
                    "Without a desktop clipboard, use 'gempro-notebook show ID' or 'gempro-notebook pick --stdout'.")
 
 
-def copy_template(root, name):
-    entry, code = read_template(root, name)
+def copy_template(root, name, extended=False):
+    entry, code = read_template(root, name, extended)
     clipboard(code)
     print(f"Copied {entry['id']}", file=sys.stderr)
 
@@ -292,12 +338,12 @@ def fuzzy_matches(query, text):
     return True
 
 
-def pick(root, query, stdout=False):
-    entries = load_index(root)["templates"]
+def pick(root, query, stdout=False, extended=False):
+    entries = templates(root, extended)
     if not shutil.which("fzf"):
         raise CliError("Install fzf to use the picker. 'gempro-notebook list', 'show', and 'copy' work without it.")
     command = shlex.join([sys.executable, str(Path(__file__).resolve()),
-                          "--templates-dir", str(root), "show"]) + " {1}"
+                          "--templates-dir", str(root), "show"] + (["-e"] if extended else [])) + " {1}"
     env = os.environ.copy()
     # User defaults can enable multi-select or replace bindings expected by this CLI.
     env.pop("FZF_DEFAULT_OPTS", None)
@@ -315,9 +361,9 @@ def pick(root, query, stdout=False):
         raise CliError(f"fzf failed (exit {result.returncode})")
     name = result.stdout.rstrip("\n").split("\t")[0]
     if stdout:
-        sys.stdout.write(read_template(root, name)[1])
+        sys.stdout.write(read_template(root, name, extended)[1])
     else:
-        copy_template(root, name)
+        copy_template(root, name, extended)
 
 
 def main(argv=None):
@@ -335,24 +381,30 @@ def main(argv=None):
     pick_parser.add_argument("--stdout", action="store_true", help="print selected code instead of copying")
     list_parser = commands.add_parser("list", help="list template IDs and titles, optionally fuzzy-filtered")
     list_parser.add_argument("query", nargs="*")
+    lookups = []
     for command in ("show", "copy"):
         sub = commands.add_parser(command, help=f"{command} an exact template ID or unique basename")
         sub.add_argument("id")
+        lookups.append(sub)
+    for command in (parser, pick_parser, list_parser, *lookups):
+        command.add_argument("-e", "--extended", action="store_true",
+                             default=False if command is parser else argparse.SUPPRESS,
+                             help="use the extended notebook (default: compact)")
     args = parser.parse_args(argv)
     root = args.templates_dir.expanduser().resolve()
     try:
         if args.command == "sync":
             sync(root, args.source, args.ref, args.force)
         elif args.command == "list":
-            for entry in load_index(root)["templates"]:
+            for entry in templates(root, args.extended):
                 if fuzzy_matches(" ".join(args.query), entry["id"] + " " + entry["title"]):
                     print(f"{entry['id']}\t{entry['title']}")
         elif args.command == "show":
-            sys.stdout.write(read_template(root, args.id)[1])
+            sys.stdout.write(read_template(root, args.id, args.extended)[1])
         elif args.command == "copy":
-            copy_template(root, args.id)
+            copy_template(root, args.id, args.extended)
         else:
-            pick(root, " ".join(getattr(args, "query", [])), getattr(args, "stdout", False))
+            pick(root, " ".join(getattr(args, "query", [])), getattr(args, "stdout", False), args.extended)
         return 0
     except BrokenPipeError:
         return 0

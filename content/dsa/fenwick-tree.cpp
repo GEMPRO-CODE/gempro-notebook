@@ -1,3 +1,4 @@
+#include <bit>
 #include <vector>
 #include <random>
 
@@ -31,6 +32,13 @@ struct Fenwick {
 		ll s = 0;
 		for (; r; r -= r & -r) s += t[r - 1];
 		return s;
+	}
+	int lowerBound(ll k) {
+		int i = 0;
+		for (int b = bit_floor(unsigned(n)); b; b >>= 1)
+			if (i+b <= n && t[i+b-1] < k)
+				i += b, k -= t[i-1];
+		return i;
 	}
 };
 // end template //

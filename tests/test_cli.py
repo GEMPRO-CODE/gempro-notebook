@@ -73,6 +73,59 @@ class CLITests(unittest.TestCase):
         self.assertNotIn('#include', entries['strings/hashing.cpp']['code'])
         self.assertNotIn('int main()', entries['graph/dijkstra.cpp']['code'])
         self.assertIn('#include <ext/rope>', entries['dsa/gnu-extensions.cpp']['code'])
+        for name in ('problems/lis-3d.cpp', 'dsa/segtree.cpp', 'tree/tree-matching.cpp'):
+            self.assertEqual(entries[name]['editions'], ['extended'])
+        self.assertEqual(entries['strings/hashing.cpp']['editions'], ['compact', 'extended'])
+
+    def test_edition_selection_and_preview(self):
+        files = fixture()
+        files['content/math/main.tex'] += r'''
+\ifextended
+  \ifextended\addtemplate{math/extra.cpp}\fi
+\else
+  \addtemplate{math/short.cpp}
+\fi
+'''
+        files['content/math/extra.cpp'] = 'extra code\n'
+        files['content/math/short.cpp'] = 'short code\n'
+        self.write_source(files)
+        self.sync()
+        base = ['--templates-dir', str(self.cache)]
+        for args in ([], ['-e'], ['pick', '--extended']):
+            selected, other = ('extra', 'short') if args else ('short', 'extra')
+            result = subprocess.CompletedProcess([], 0, f'math/{selected}.cpp\tTitle\n')
+            with patch.object(cli.shutil, 'which', return_value='/fake'), \
+                 patch.object(cli.subprocess, 'run', return_value=result) as run, \
+                 patch.object(cli, 'clipboard') as copy, contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cli.main(base + args), 0)
+                copy.assert_called_once_with(selected + ' code\n')
+            self.assertIn(selected + '.cpp', run.call_args.kwargs['input'])
+            self.assertNotIn(other + '.cpp', run.call_args.kwargs['input'])
+            cmd = run.call_args.args[0]
+            preview = cmd[cmd.index('--preview') + 1].replace('{1}', selected)
+            self.assertEqual(subprocess.check_output(preview, shell=True, text=True), selected + ' code\n')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(base + ['-e', 'list']), 0)
+        self.assertIn('math/extra.cpp', out.getvalue())
+        self.assertNotIn('math/short.cpp', out.getvalue())
+        with patch.object(cli, 'clipboard') as copy, contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main(base + ['copy', 'extra']), 1)
+            copy.assert_not_called()
+            self.assertEqual(cli.main(base + ['copy', 'extra', '-e']), 0)
+            copy.assert_called_once_with('extra code\n')
+
+    def test_upgrade_old_index(self):
+        self.sync()
+        path = self.cache / cli.INDEX
+        data = json.loads(path.read_text())
+        data['version'] = 1
+        for entry in data['templates']:
+            del entry['editions']
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(cli.CliError, 'sync'):
+            cli.lookup(self.cache, 'xor')
+        self.sync()
+        self.assertEqual(cli.lookup(self.cache, 'xor')['editions'], ['compact', 'extended'])
 
     def test_sync_updates_removes_stale_and_preserves_custom_files(self):
         self.sync()

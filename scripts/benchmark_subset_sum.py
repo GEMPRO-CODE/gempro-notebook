@@ -19,6 +19,8 @@ CPP = r'''
 #include <tr2/dynamic_bitset>
 using namespace std;
 using vi=vector<int>;
+using ll=long long;
+#define pb push_back
 #define all(x) begin(x),end(x)
 #define sz(x) int((x).size())
 #define rep(i,a,b) for(int i=a;i<b;++i)
@@ -109,7 +111,7 @@ int main(int argc,char **argv) {
     }
     auto &x=c.at(stoi(argv[2])).second;
     auto start=chrono::steady_clock::now();
-    auto p=action=="word" ? notebook::subSum(x) : gnuSum(x);
+    auto p=action=="linear" ? notebook::subSum(x) : gnuSum(x);
     double seconds=chrono::duration<double>(chrono::steady_clock::now()-start).count();
     rusage usage{};getrusage(RUSAGE_SELF,&usage);
     long rss=usage.ru_maxrss;
@@ -151,11 +153,11 @@ def main():
         print(run('check').strip(), flush=True)
         cases = [line.split('\t') for line in run('list').splitlines()]
         for case, name, n, total in cases:
-            samples = {'word': [], 'gnu': []}
+            samples = {'linear': [], 'gnu': []}
             checksums = set()
             for repeat in range(args.repeats):
                 # Alternate order, with a fresh process for each memory measurement.
-                for kind in (('word', 'gnu') if repeat % 2 == 0 else ('gnu', 'word')):
+                for kind in (('linear', 'gnu') if repeat % 2 == 0 else ('gnu', 'linear')):
                     seconds, rss, checksum = run(kind, case).split()
                     samples[kind].append({'seconds': float(seconds), 'peak_rss_kib': int(rss)})
                     checksums.add(checksum)
@@ -165,10 +167,10 @@ def main():
             for kind in samples:
                 item[kind + '_ms'] = statistics.median(s['seconds'] for s in samples[kind]) * 1000
                 item[kind + '_rss_mib'] = statistics.median(s['peak_rss_kib'] for s in samples[kind]) / 1024
-            item['gnu_over_word'] = item['gnu_ms'] / item['word_ms']
+            item['gnu_over_linear'] = item['gnu_ms'] / item['linear_ms']
             results.append(item)
-            print(f"{name:34} {item['word_ms']:9.3f} {item['gnu_ms']:9.3f} ms  "
-                  f"GNU/word={item['gnu_over_word']:.2f}", flush=True)
+            print(f"{name:34} {item['linear_ms']:9.3f} {item['gnu_ms']:9.3f} ms  "
+                  f"GNU/linear={item['gnu_over_linear']:.2f}", flush=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     report = {'compiler': subprocess.check_output([compiler, '--version'], text=True).splitlines()[0],
               'platform': platform.platform(), 'flags': ['-std=c++20', '-O2'],
@@ -179,9 +181,9 @@ def main():
     rows = ['| Input | n | Sum | Current (ms) | GNU (ms) | GNU/current | Current RSS (MiB) | GNU RSS (MiB) |',
             '|---|---:|---:|---:|---:|---:|---:|---:|']
     for r in results:
-        rows.append(f"| {r['name']} | {r['n']} | {r['sum']} | {r['word_ms']:.3f} | "
-                    f"{r['gnu_ms']:.3f} | {r['gnu_over_word']:.2f}× | "
-                    f"{r['word_rss_mib']:.2f} | {r['gnu_rss_mib']:.2f} |")
+        rows.append(f"| {r['name']} | {r['n']} | {r['sum']} | {r['linear_ms']:.3f} | "
+                    f"{r['gnu_ms']:.3f} | {r['gnu_over_linear']:.2f}× | "
+                    f"{r['linear_rss_mib']:.2f} | {r['gnu_rss_mib']:.2f} |")
     args.output.with_suffix('.md').write_text('\n'.join(rows) + '\n')
     print(f'Results: {args.output}', flush=True)
 

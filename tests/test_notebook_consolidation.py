@@ -27,6 +27,35 @@ class ConsolidationTests(unittest.TestCase):
             result = subprocess.run([str(p/'test')],capture_output=True,text=True,timeout=30)
             self.assertEqual(result.returncode,0,result.stderr)
 
+    def test_fenwick_lower_bound(self):
+        self.run_cpp('dsa/fenwick-tree.cpp', r'''
+int main() {
+    mt19937 gen(42);
+    for (int n : {0,1,2,3,7,8,9,31,64,65}) {
+        Fenwick f(n);
+        vector<ll> a(n), prefix(n);
+        rep(step,0,500) {
+            if (n && step) {
+                int i = gen()%n;
+                ll v = step%7 ? gen()%4 : 1LL<<35;
+                f.add(i,v-a[i]);
+                a[i] = v;
+            }
+            ll s = 0;
+            rep(i,0,n) {
+                prefix[i] = s += a[i];
+                assert(f.sum(i+1) == s);
+            }
+            auto check = [&](ll k) {
+                assert(f.lowerBound(k) == lower_bound(all(prefix),k)-prefix.begin());
+            };
+            check(-1); check(0); check(1); check(s+1);
+            for (ll k : prefix) check(k), check(k+1);
+        }
+    }
+}
+''')
+
     def test_li_chao_full_and_partial_domains(self):
         body = r'''
 int main() {

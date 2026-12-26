@@ -42,10 +42,17 @@ gempro-notebook
 ```
 
 `gempro-notebook` abre uma busca fuzzy por caminho e título, com prévia do código.
+Por padrão, a CLI usa a edição compacta. Use `-e` ou `--extended` para a edição
+estendida, antes ou depois de `pick`, `list`, `show` ou `copy`. Uma única sincronização
+prepara as duas edições para uso offline. Ao atualizar uma instalação antiga,
+execute `gempro-notebook sync --source .` neste checkout para recriar o índice.
+
 **Enter** copia o template selecionado; **Esc** cancela. Também é possível
 iniciar com uma busca ou acessar diretamente um template:
 
 ```bash
+gempro-notebook -e
+gempro-notebook copy -e lis-3d
 gempro-notebook pick "xor basis"
 gempro-notebook list "segtree"
 gempro-notebook copy strings/hashing.cpp
